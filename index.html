@@ -1,0 +1,100 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BriefReady: client request to draft brief</title>
+<style>
+:root{--ink:#14213d;--bg:#eef2f7;--card:#fff;--line:#c9d3e3;--Confirmed:#bff0c9;--Unclear:#ffe680;--Missing:#ffc7c2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:16px}h1{font:700 2rem Georgia,serif;margin:8px 0 0}h2{font:700 1.2rem Georgia,serif}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start}
+section,.item{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px}
+textarea,input,select,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:4px;padding:8px;background:#fff}
+textarea,input{width:100%}button{cursor:pointer;margin:6px 6px 0 0}.main{background:var(--ink);color:#fff}
+.item{margin-bottom:10px;border-left:8px solid}.item.Confirmed{border-left-color:#3a9d55}.item.Unclear{border-left-color:#d9a400}.item.Missing{border-left-color:#c8453a}
+select.Confirmed,mark.Confirmed{background:var(--Confirmed)}select.Unclear,mark.Unclear{background:var(--Unclear)}select.Missing{background:var(--Missing)}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px}#source{white-space:pre-wrap;font:1.05rem/1.8 Georgia,serif;overflow-wrap:anywhere}
+q{cursor:pointer;text-decoration:underline dotted}small{display:block}#warn{background:var(--Missing);padding:10px;border-radius:4px}[hidden]{display:none!important}
+</style></head><body><main>
+<h1>BriefReady</h1><p>Paste a client’s request. See what they said, what is vague, and what to ask before you start.</p>
+<section><textarea id="req" rows="5" maxlength="20000" aria-label="Client request" placeholder="Paste the client’s message here"></textarea>
+<label for="files"><small>Or add documents (PDF, Word .docx, .txt, .md)</small></label><input type="file" id="files" multiple accept=".pdf,.docx,.txt,.md">
+<button class="main" id="go">Analyse request</button><button id="sample">Try an example</button>
+<small>Remove names, phone numbers and passwords first. When AI analysis is switched on, the text is sent to a model provider.</small><p id="status" role="status"></p></section>
+<div id="out" hidden><p id="warn" hidden></p><div class="grid">
+<section><h2>Original request</h2><div id="source"></div></section>
+<div><h2>Review</h2><div id="items"></div></div>
+<div><section><h2>Draft brief and checklist</h2><textarea id="brief" rows="18" aria-label="Draft brief"></textarea><button class="main" data-copy="brief">Copy brief</button><button id="rebuild">Rebuild from review</button></section>
+<section style="margin-top:16px"><h2>Questions for the client</h2><textarea id="qs" rows="10" aria-label="Questions"></textarea><button class="main" data-copy="qs">Copy questions</button></section></div>
+</div></div></main>
+<script>
+const $=id=>document.getElementById(id);
+// name, detail pattern, vague pattern, question, example answers
+const F=[
+["Deliverable",/\b(web ?site|web ?app|mobile app|\bapp\b|landing page|portfolio|online store|e-?commerce|dashboard|blog|logo)\b/i,/\b(something|project|system|platform)\b/i,"What exactly should we deliver?",["Business website","Online store","Web app"]],
+["Number of pages",/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|single)[ -]?(web ?)?pages?\b/i,/\b(few|some|several|multiple) pages\b/i,"How many pages do you need, and which ones?",["1 page","3–5 pages","6–10 pages"]],
+["Features",/\b(log ?in|sign ?up|payments?|cart|checkout|booking|contact form|search|filter|gallery|admin|chat|whatsapp|subscri\w+|download\w*)\b/i,/\b(features?|functionality|usual stuff|etc)\b/i,"Which features are must-haves?",["Contact form","Online payments","User login"]],
+["Design style",/\b(dark theme|light theme|brand colou?rs?|figma|reference (site|design))\b/i,/\b(modern|simple(-a)?|clean|nice|attractive|professional|cool|premium|konjam modern(-a)?)\b/i,"What should it look like? Can you share an example site?",["Minimal with white space","Bold and colourful","Formal corporate"]],
+["Deadline",/\b(\d{1,2}(st|nd|rd|th)? (jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t|tember)?|oct(ober)?|nov(ember)?|dec(ember)?)\b|(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t|tember)?|oct(ober)?|nov(ember)?|dec(ember)?)\b \d{1,2}|(in|within) \d+ (days?|weeks?|months?)|by (monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow))\b/i,/\b(asap|soon|quick(ly)?|urgent(ly)?|seekiram|next week|appuram)\b/i,"By what exact date do you need it?",["Within 1 week","Within 2 weeks","Within 1 month"]],
+["Content provider",/\b((i|we)(’|'| wi)ll (provide|send|share|give)[^.,\n]*(content|text|images?|photos?)|you (write|create|provide)[^.,\n]*(content|text|images?))/i,/\b(content|photos?|images?|pdf files?)\b/i,"Who will provide the text and images?",["Client provides all","Developer creates all","Shared"]],
+["Budget",/(₹|\$|£|rs\.? ?|inr ?)\s?\d[\d,.]*k?(\s?-\s?(₹|\$|£)?\d[\d,.]*k?)?/i,/\b(budget|negotiable|cheap|affordable|\d+(-\d+)?k)\b/i,"What is the budget range?",["Fixed price","Price range","Please quote"]],
+["Definition of done",/\b((done|complete[d]?|finished) (when|once)[^.\n]*)/i,/\b(fully working|working properly|finalise|appuram solren)\b/i,"How will we both agree the work is finished?",["Client sign-off","All listed features tested","Site is live"]]];
+let items=[],text="",dirty={};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const clause=(s,m)=>(s.split(/(?<=[.!?])\s+|\n+/).find(x=>x.includes(m))||m).trim();
+function rules(t){return F.map(([name,ok,vague])=>{let m=t.match(ok),label="Confirmed";if(!m){m=t.match(vague);label=m?"Unclear":"Missing"}
+ return{name,label,quote:m?m[0]:"",value:m?(label==="Confirmed"?clause(t,m[0]):m[0]):""}})}
+async function analyse(){text=$("req").value.trim();if(!text){$("status").textContent="Paste a client message first.";return}
+ $("go").disabled=true;$("status").textContent="Analysing…";let note="Checked with built-in rules. Please review every label.";
+ items=rules(text);
+ try{const r=await fetch("api/analyse",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,fields:F.map(f=>f[0])}),signal:AbortSignal.timeout(20000)});
+  if(!r.ok)throw 0;const ai=(await r.json()).items;
+  items=items.map(i=>{const a=ai.find(x=>x.name===i.name);if(!a||!["Confirmed","Unclear","Missing"].includes(a.label))return i;
+   const q=a.label!=="Missing"&&a.quote&&text.includes(a.quote)?a.quote:"";
+   const label=a.label==="Confirmed"&&!q?"Unclear":a.label;
+   return{name:i.name,label,quote:q,value:q?(a.value||q):""}});
+  note="Analysed with AI. Quotes were checked against your text."}catch{}
+ for(const[n,c]of[[1,"page counts"],[4,"dates"]])if(conflicts().some(w=>w.includes(c)))items[n].label="Unclear";
+ $("go").disabled=false;$("status").textContent=note;dirty={};$("out").hidden=false;render()}
+function conflicts(){const w=[];for(const[n,re,k]of[["page counts",F[1][1],1],["dates",F[4][1],4]]){const it=items[k];if(it&&it.reply&&!(k===1&&/\d\s*(–|-|to|or)\s*\d/i.test(it.value)))continue;const v=[...new Set([...text.matchAll(new RegExp(re,"gi"))].map(m=>m[0].toLowerCase()))];if(v.length>1)w.push(`Conflicting ${n}: ${v.join(" and ")}. Which is correct?`)}return w}
+function mark(q,label){const i=q?text.indexOf(q):-1;$("source").innerHTML=i<0?esc(text):esc(text.slice(0,i))+`<mark class="${label}">${esc(q)}</mark>`+esc(text.slice(i+q.length))}
+function render(){mark();const w=conflicts();$("warn").hidden=!w.length;$("warn").textContent=w.join(" ");
+ $("items").innerHTML=items.map((it,n)=>`<div class="item ${it.label}" data-n="${n}"><div class="head"><b>${it.name}</b><select class="${it.label}" aria-label="Label for ${it.name}">${["Confirmed","Unclear","Missing"].map(l=>`<option ${l===it.label?"selected":""}>${l}</option>`).join("")}</select></div>
+ ${it.quote?`<small>Client wrote: <q>${esc(it.quote)}</q></small>`:`<small>${it.reply?"Confirmed from client reply":"No quote from the request"}</small>`}
+ <input value="${esc(it.value)}" placeholder="To be confirmed" aria-label="${it.name} detail">
+ ${it.label!=="Confirmed"?`<small>Add the client’s answer:</small>${F[n][4].map(c=>`<button data-c="${c}">${c}</button>`).join("")}<input class="other" placeholder="Other answer, then press Enter">`:""}</div>`).join("");update()}
+function update(){const c=items.map((i,n)=>[i,n]),done=c.filter(([i])=>i.label==="Confirmed"),open=c.filter(([i])=>i.label!=="Confirmed");
+ if(!dirty.brief)$("brief").value=`DRAFT PROJECT BRIEF\n\nConfirmed requirements\n${done.map(([i])=>`- ${i.name}: ${i.value||"To be confirmed"}${i.reply?" (from client reply)":""}`).join("\n")||"- None yet"}\n\nUnclear wording\n${open.filter(([i])=>i.label==="Unclear").map(([i])=>`- ${i.name}: “${i.quote||i.value}”`).join("\n")||"- None"}\n\nDecisions still missing\n${open.filter(([i])=>i.label==="Missing").map(([i])=>"- "+i.name).join("\n")||"- None"}\n\nDeliverables checklist\n${done.filter(([,n])=>n<4||n===5).map(([i])=>`[ ] ${i.name}: ${i.value}`).join("\n")||"[ ] To be confirmed"}\n${open.map(([i])=>"[ ] Confirm "+i.name.toLowerCase()).join("\n")}\n\nOriginal request\n“${text}”`;
+ const order=[0,2,1,4,5,7,3,6],q=[...conflicts(),...order.filter(n=>items[n].label!=="Confirmed").map(n=>(items[n].quote?`You mentioned “${items[n].quote}”. `:"")+F[n][3])];
+ if(!dirty.qs)$("qs").value=q.map((x,i)=>`${i+1}. ${x}`).join("\n")||"No open questions. Please confirm the brief."}
+function answer(n,v){if(!v.trim())return;Object.assign(items[n],{label:"Confirmed",value:v.trim(),quote:"",reply:true});render()}
+$("items").onclick=e=>{const d=e.target.closest("[data-n]");if(!d)return;const n=d.dataset.n;if(e.target.dataset.c)answer(n,e.target.dataset.c);else if(e.target.tagName==="Q"){mark(items[n].quote,items[n].label);$("source").scrollIntoView({block:"nearest"})}};
+$("items").onchange=e=>{const n=e.target.closest("[data-n]").dataset.n;if(e.target.classList.contains("other"))return answer(n,e.target.value);
+ if(e.target.tagName==="SELECT"){items[n].label=e.target.value;render()}else{items[n].value=e.target.value;update()}};
+for(const id of["brief","qs"])$(id).oninput=()=>dirty[id]=true;
+$("rebuild").onclick=()=>{dirty={};update()};
+document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=async()=>{const t=$(b.dataset.copy),old=b.textContent;try{await navigator.clipboard.writeText(t.value);b.textContent="Copied"}catch{t.select();b.textContent="Selected: copy manually"}setTimeout(()=>b.textContent=old,1500)});
+$("go").onclick=analyse;
+$("sample").onclick=()=>{$("req").value="Hi, I need a website for my bakery. Make it modern, seekiram venum. 5 pages with a contact form. Maybe 3 pages is enough. Budget ₹15,000.";analyse()};
+
+const loadLib=src=>new Promise((ok,no)=>{const e=document.createElement("script");e.src=src;e.onload=ok;e.onerror=()=>{e.remove();no(new Error("Reader could not load. Check your internet connection."))};document.head.append(e)});
+const CDN="https://cdnjs.cloudflare.com/ajax/libs/";
+async function readDoc(f){
+ const ext=f.name.split(".").pop().toLowerCase();
+ if(f.size>10*1024*1024)throw new Error("File is over 10 MB.");
+ if(ext==="txt"||ext==="md")return f.text();
+ if(ext==="docx"){if(!window.mammoth)await loadLib(CDN+"mammoth/1.8.0/mammoth.browser.min.js");
+  return(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value}
+ if(ext==="pdf"){if(!window.pdfjsLib){await loadLib(CDN+"pdf.js/3.11.174/pdf.min.js");pdfjsLib.GlobalWorkerOptions.workerSrc=CDN+"pdf.js/3.11.174/pdf.worker.min.js"}
+  const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;let out="";
+  for(let p=1;p<=pdf.numPages;p++){const c=await(await pdf.getPage(p)).getTextContent();out+=c.items.map(i=>i.str+(i.hasEOL?"\n":"")).join("")+"\n"}
+  return out}
+ throw new Error("This file type is not supported.");
+}
+$("files").onchange=async e=>{const list=[...e.target.files],notes=[];if(!list.length)return;
+ e.target.disabled=$("go").disabled=true;$("status").textContent="Reading files…";
+ for(const f of list){try{const t=(await readDoc(f)).trim();
+   if(!t){notes.push(f.name+": no text found (a scanned image?).");continue}
+   const box=$("req"),all=(box.value.trim()?box.value.trim()+"\n\n":"")+t;
+   box.value=all.slice(0,box.maxLength);
+   notes.push(all.length>box.maxLength?f.name+": added, but text past "+box.maxLength+" characters was cut.":f.name+": added.")
+  }catch(err){notes.push(f.name+": could not be read. "+err.message)}}
+ e.target.value="";e.target.disabled=$("go").disabled=false;
+ $("status").textContent=notes.join(" ")+" Check the text, then press Analyse request."};
+</script></body></html>
