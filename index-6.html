@@ -1,0 +1,300 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BriefReady: client request to draft brief</title>
+<style>
+:root{--ink:#14213d;--bg:#eef2f7;--card:#fff;--line:#c9d3e3;--Confirmed:#bff0c9;--Unclear:#ffe680;--Missing:#ffc7c2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:16px}h1{font:700 2rem Georgia,serif;margin:8px 0 0}h2{font:700 1.2rem Georgia,serif}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start}
+section,.item{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px}
+textarea,input,select,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:4px;padding:8px;background:#fff}
+textarea,input{width:100%}button{cursor:pointer;margin:6px 6px 0 0}.main{background:var(--ink);color:#fff}
+.item{margin-bottom:10px;border-left:8px solid}.item.Confirmed{border-left-color:#3a9d55}.item.Unclear{border-left-color:#d9a400}.item.Missing{border-left-color:#c8453a}
+select.Confirmed,mark.Confirmed{background:var(--Confirmed)}select.Unclear,mark.Unclear{background:var(--Unclear)}select.Missing{background:var(--Missing)}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px}#source{white-space:pre-wrap;font:1.05rem/1.8 Georgia,serif;overflow-wrap:anywhere}
+q{cursor:pointer;text-decoration:underline dotted}small{display:block}#warn{background:var(--Missing);padding:10px;border-radius:4px}[hidden]{display:none!important}
+#welcome{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px;padding:24px;text-align:center}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+#buddy{width:160px;flex:none;transform-origin:50% 100%;animation:dance 1.2s ease-in-out infinite}
+.arm{animation:wave .6s ease-in-out infinite alternate;transform-box:fill-box}.l{transform-origin:100% 100%}.r{transform-origin:0 100%;animation-delay:-.6s}
+@keyframes dance{0%,100%{transform:rotate(-8deg)}25%,75%{transform:translateY(-12px)}50%{transform:rotate(8deg)}}
+@keyframes wave{from{transform:rotate(-18deg)}to{transform:rotate(24deg)}}
+.eyes{transform-box:fill-box;transform-origin:center;animation:blink 3s infinite}@keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@media (prefers-reduced-motion:reduce){#buddy,.arm,.eyes{animation:none}}
+#login{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px}
+#welcome h1{font-size:clamp(1.8rem,7vw,3rem);margin:0;min-height:3em;max-width:14em}
+#login{width:100%;max-width:340px;text-align:left}#login label{display:block;margin-bottom:14px}#login button{width:100%;margin:8px 0 0;padding:11px}#demobar{background:#ffe680;border-radius:4px;padding:8px 12px}#demobar button{margin:0 0 0 8px}
+.tag{font:800 clamp(1.7rem,6vw,2.6rem)/1.2 system-ui,sans-serif}
+#loading{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;padding:24px;text-align:center}
+#runner{width:120px;animation:bob .25s ease-in-out infinite alternate}
+.limb{transform-box:view-box;animation:swing .5s ease-in-out infinite alternate}.hip{transform-origin:60px 78px}.sh{transform-origin:60px 54px}.back{animation-delay:-.5s}
+@keyframes swing{from{transform:rotate(-40deg)}to{transform:rotate(40deg)}}@keyframes bob{to{transform:translateY(-8px)}}
+.leg{transform-box:fill-box;transform-origin:50% 0;animation:swing .3s ease-in-out infinite alternate}.tail{transform-box:fill-box;transform-origin:100% 100%;animation:wave .4s ease-in-out infinite alternate}
+#loading h2{font:800 clamp(1.5rem,6.5vw,2.4rem)/1.3 system-ui,sans-serif;min-height:1.3em;margin:0}
+#greet{background:linear-gradient(90deg,#3d5a99,#d6457a,#c77700);-webkit-background-clip:text;background-clip:text;color:transparent}
+#loading h2::after{content:"|";color:#d6457a;animation:flash .7s steps(1) infinite}
+.dots i{display:inline-block;width:10px;height:10px;margin:0 4px;border-radius:50%;background:#6c8fd6;animation:flash .9s ease-in-out infinite}.dots i:nth-child(2){animation-delay:.3s}.dots i:nth-child(3){animation-delay:.6s}
+@keyframes flash{50%{opacity:.15}}
+@media (prefers-reduced-motion:reduce){#runner,.leg,.tail,.dots i,#loading h2::after{animation:none}}
+#examples button{display:block;width:100%;text-align:left}
+#owl{width:200px;animation:float 1.6s ease-in-out infinite alternate}@keyframes float{to{transform:translateY(-8px)}}.row{opacity:0;animation:pop .4s ease-out forwards}@keyframes pop{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.row{animation:none;opacity:1}#owl{animation:none}}
+body.dark{overflow-x:hidden}
+#grid{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+.brand{display:flex;align-items:center;gap:10px}.brand svg{width:36px;height:36px;flex:none}
+.tiles{display:flex;flex-wrap:wrap;gap:4px}.word{display:flex;gap:3px;margin-right:10px}
+.tile{display:grid;place-items:center;width:1.5em;height:1.75em;border:2px solid #6c8fd6;border-radius:4px;background:#14213d;color:#fff;font-weight:800;line-height:1}
+.brand .tiles{font-size:.95rem}.brand .word{margin:0}
+#headline{justify-content:center;row-gap:10px;margin:14vh 0 24px;font-size:clamp(1.15rem,5.2vw,2.6rem)}
+.intro{max-width:36em;margin:0 auto 24px;text-align:center;font-size:1.05rem}
+#formbox{max-width:720px;margin:0 auto 24px}#formbox label{display:block;font-weight:700;margin-bottom:12px}#formbox label input,#formbox label textarea{font-weight:400;margin-top:4px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.actions>*{margin:0;flex:1 1 140px;text-align:center}
+.attach{border:1px solid var(--line);border-radius:4px;padding:8px;cursor:pointer;background:#fff}#formbox .attach{margin:0;font-weight:400}
+.attach input{position:absolute;opacity:0;width:1px;height:1px}.attach:focus-within{outline:2px solid #3d5a99}
+#headline{--p:clamp(4px,1.6vw,9px);gap:calc(var(--p)*3) calc(var(--p)*4)}
+#headline .word{gap:var(--p);margin:0}
+.glyph{display:grid;grid-template-columns:repeat(5,var(--p));grid-auto-rows:var(--p)}
+.glyph i{margin:.5px;background:var(--ink)}
+.brand .icon{margin:0;width:42px;height:42px;font-size:1.3rem}
+.brand svg{width:40px;height:40px}
+#acct{margin-left:auto;position:relative}#acct summary{list-style:none;width:42px;height:42px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;cursor:pointer}
+#acct summary::-webkit-details-marker{display:none}
+#acct div{position:absolute;right:0;top:50px;z-index:5;width:200px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px}#acct div button{display:block;width:100%;margin:0;border:0;text-align:left}
+dialog{border:1px solid var(--line);border-radius:10px;color:var(--ink);width:min(340px,92vw)}
+#drawer{margin:0 auto 0 0;height:100%;max-height:100%;border-radius:0 12px 12px 0}
+#history button{display:block;width:100%;margin:0 0 8px;text-align:left}
+.brand .tiles{--q:clamp(2px,.7vw,4px);flex-wrap:nowrap;gap:var(--q)}
+.brand .glyph{grid-template-columns:repeat(5,var(--q));grid-auto-rows:var(--q)}.brand .glyph i{margin:.25px}
+</style></head><body>
+<div id="welcome">
+<canvas id="bg" aria-hidden="true"></canvas>
+<svg id="buddy" viewBox="0 0 120 130" aria-hidden="true" fill="none" stroke="#3d5a99" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="60" cy="125" rx="30" ry="4" fill="#c9d3e3" stroke="none"/>
+<g class="arm l"><path d="M40 95Q26 92 20 80" stroke-width="7"/><circle cx="19" cy="78" r="6" fill="#ffc7c2"/></g>
+<g class="arm r"><path d="M80 95q14-3 20-15" stroke-width="7"/><circle cx="101" cy="78" r="6" fill="#ffc7c2"/></g>
+<rect x="44" y="111" width="12" height="13" rx="6" fill="#a9c0f0"/><rect x="64" y="111" width="12" height="13" rx="6" fill="#a9c0f0"/>
+<rect x="38" y="82" width="44" height="34" rx="17" fill="#fff"/>
+<path d="M60 106C47 98 53 90 60 95c7-5 13 3 0 11z" fill="#ff8fa3" stroke="none"/>
+<path d="M60 28V16"/><path d="M60 18C46 10 53 0 60 6c7-6 14 4 0 12z" fill="#ff8fa3" stroke="none"/>
+<circle cx="17" cy="56" r="8" fill="#ffe680"/><circle cx="103" cy="56" r="8" fill="#ffe680"/>
+<rect x="18" y="26" width="84" height="60" rx="28" fill="#fff"/>
+<rect x="27" y="35" width="66" height="42" rx="19" fill="#14213d" stroke="none"/>
+<g class="eyes" stroke="none"><ellipse cx="45" cy="53" rx="8" ry="10" fill="#7ff0e0"/><ellipse cx="75" cy="53" rx="8" ry="10" fill="#7ff0e0"/>
+<circle cx="48" cy="49" r="3" fill="#fff"/><circle cx="78" cy="49" r="3" fill="#fff"/><circle cx="42" cy="58" r="1.5" fill="#fff"/><circle cx="72" cy="58" r="1.5" fill="#fff"/></g>
+<ellipse cx="35" cy="66" rx="5" ry="3" fill="#ff8fa3" stroke="none"/><ellipse cx="85" cy="66" rx="5" ry="3" fill="#ff8fa3" stroke="none"/>
+<path d="M54 66q6 7 12 0" stroke="#7ff0e0"/>
+</svg>
+<h1 aria-label="Welcome to BriefReady"><span id="typed" aria-hidden="true"></span></h1>
+<div id="login"><button type="button" class="main" id="start">Start</button></div>
+</div>
+<div id="loading" role="status" hidden>
+<canvas id="magic" width="300" height="300" aria-hidden="true" style="width:240px;height:240px"></canvas>
+<h2 aria-label="Inovix welcomes you"><span id="greet" aria-hidden="true"></span></h2>
+<div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+</div>
+<main id="app" hidden>
+<canvas id="grid" aria-hidden="true"></canvas>
+<dialog id="drawer" aria-label="Previous projects"><h2>Previous projects</h2><div id="history"></div><form method="dialog"><button>Close</button></form></dialog>
+<dialog id="prefs" aria-label="Account settings"><h2>Account settings</h2><label>Your name<input id="uname" maxlength="40"></label><button type="button" class="main" id="saveName">Save</button><button type="button" id="clear">Delete saved projects</button><form method="dialog"><button>Close</button></form></dialog>
+<header class="brand">
+<button type="button" id="menu" class="icon" aria-label="Previous projects">☰</button>
+<svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#14213d"/><stop offset=".5" stop-color="#5b3fa8"/><stop offset="1" stop-color="#d6457a"/></linearGradient></defs><rect x="1" y="1" width="38" height="38" rx="11" fill="url(#lg)" stroke="#ffe680" stroke-width="1.5"/><rect x="10.0" y="5.7" width="3.6" height="3.6" rx=".8" fill="#ffe680"/><rect x="14.2" y="5.7" width="3.6" height="3.6" rx=".8" fill="#fff"/><rect x="18.4" y="5.7" width="3.6" height="3.6" rx=".8" fill="#fff"/><rect x="22.6" y="5.7" width="3.6" height="3.6" rx=".8" fill="#fff"/><rect x="10.0" y="9.9" width="3.6" height="3.6" rx=".8" fill="#ffe680"/><rect x="26.8" y="9.9" width="3.6" height="3.6" rx=".8" fill="#fff"/><rect x="10.0" y="14.1" width="3.6" height="3.6" rx=".8" fill="#ffe680"/><rect x="26.8" y="14.1" width="3.6" height="3.6" rx=".8" fill="#fff"/><rect x="10.0" y="18.3" width="3.6" height="3.6" rx=".8" fill="#ffe680"/><rect x="14.2" y="18.3" width="3.6" height="3.6" rx=".8" fill="#fff"/><rect x="18.4" y="18.3" width="3.6" height="3.6" rx=".8" fill="#fff"/><rect x="22.6" y="18.3" width="3.6" height="3.6" rx=".8" fill="#fff"/><rect x="10.0" y="22.5" width="3.6" height="3.6" rx=".8" fill="#ffe680"/><rect x="26.8" y="22.5" width="3.6" height="3.6" rx=".8" fill="#fff"/><rect x="10.0" y="26.7" width="3.6" height="3.6" rx=".8" fill="#ffe680"/><rect x="26.8" y="26.7" width="3.6" height="3.6" rx=".8" fill="#fff"/><rect x="10.0" y="30.9" width="3.6" height="3.6" rx=".8" fill="#ffe680"/><rect x="14.2" y="30.9" width="3.6" height="3.6" rx=".8" fill="#fff"/><rect x="18.4" y="30.9" width="3.6" height="3.6" rx=".8" fill="#fff"/><rect x="22.6" y="30.9" width="3.6" height="3.6" rx=".8" fill="#fff"/></svg>
+<div class="tiles" data-text="BriefReady" role="img" aria-label="BriefReady"></div>
+<details id="acct"><summary aria-label="Account">👤</summary><div><button type="button" id="settings">Account settings</button></div></details>
+</header>
+<h1 id="headline" class="tiles" data-text="From client messages to project brief" aria-label="From client messages to project brief"></h1>
+<p class="intro">Turn unclear requests into a clear project plan. Paste a client’s request to see what they said, what is vague, and what to ask before you start.</p>
+<section id="formbox">
+<label>Project name<input id="pname" maxlength="100" autocomplete="off" placeholder="For example, Bakery website"></label>
+<label>Client request<textarea id="req" autocomplete="off" rows="5" maxlength="20000" placeholder="Paste the client’s message here"></textarea></label>
+<div class="actions">
+<button type="button" class="main" id="go">Analyse request</button>
+<button type="button" id="showex" aria-expanded="false" aria-controls="examples">See example demo problems</button>
+<label class="attach">📎 Attach files<input type="file" id="files" multiple accept=".pdf,.docx,.txt,.md"></label>
+<button type="button" id="mic" aria-pressed="false">🎤 Voice</button>
+</div>
+<select id="lang" aria-label="Speaking language"><option value="en-IN">English</option><option value="ta-IN">Tanglish</option></select>
+<small>Remove names, phone numbers and passwords first. Voice typing may send your audio to your browser’s speech service. When AI analysis is switched on, the text is sent to a model provider.</small><p id="status" role="status"></p>
+<div id="examples" hidden><button type="button" id="sample" data-ex="Hi, I need a website for my bakery. Make it modern, seekiram venum. 5 pages with a contact form. Maybe 3 pages is enough. Budget ₹15,000."><b>Bakery website:</b> Hi, I need a website for my bakery. Make it modern, seekiram venum. 5 pages with a contact form. Maybe 3 pages is enough. Budget ₹15,000.</button><button type="button" id="ex2" data-ex="We want an online store for our clothing shop with cart and payments. Keep it simple and attractive. We will send the photos. Need it within 2 months."><b>Online clothing store:</b> We want an online store for our clothing shop with cart and payments. Keep it simple and attractive. We will send the photos. Need it within 2 months.</button><button type="button" id="ex3" data-ex="Can you make a portfolio for my photography work? A few pages with a gallery. I need it soon, budget is negotiable."><b>Portfolio site:</b> Can you make a portfolio for my photography work? A few pages with a gallery. I need it soon, budget is negotiable.</button></div></section>
+<div id="out" hidden><p id="warn" hidden></p><div class="grid">
+<section><h2>Original request</h2><div id="source"></div></section>
+<div><h2>Review</h2><div id="items"></div></div>
+<div><section><h2>Draft brief and checklist</h2><textarea id="brief" rows="18" aria-label="Draft brief"></textarea><button class="main" data-copy="brief">Copy brief</button><button id="rebuild">Rebuild from review</button></section>
+<section style="margin-top:16px"><h2>Questions for the client</h2><textarea id="qs" rows="10" aria-label="Questions"></textarea><button class="main" data-copy="qs">Copy questions</button></section></div>
+</div></div></main>
+<script>
+const $=id=>document.getElementById(id);
+// Welcome heading is typed one letter at a time
+const hello="Welcome to BriefReady",still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let n=still?hello.length:0;
+(function type(){$("typed").textContent=hello.slice(0,n);if(n++<hello.length)setTimeout(type,110)})();
+// Background: square grid whose cells blink
+const cv=$("bg"),g=cv.getContext("2d"),S=36;let cells=[];
+function size(){cv.width=innerWidth;cv.height=innerHeight;cells=[];
+ for(let y=0;y<cv.height;y+=S)for(let x=0;x<cv.width;x+=S)cells.push({x,y,p:Math.random()*6.3,v:1+Math.random()*2});draw(0)}
+function draw(t){g.clearRect(0,0,cv.width,cv.height);g.strokeStyle="#c9d3e3";g.fillStyle="#6c8fd6";
+ for(const{x,y,p,v}of cells){g.globalAlpha=.6*Math.max(0,Math.sin(t/1000*v+p))**6;g.fillRect(x+1,y+1,S-2,S-2);
+  g.globalAlpha=1;g.strokeRect(x+.5,y+.5,S,S)}}
+addEventListener("resize",size);size();
+if(!still)(function loop(t){if($("welcome").hidden)return;draw(t);requestAnimationFrame(loop)})(0);
+// Main page: black blinking grid, then letter boxes fly in from all sides
+function reveal(){document.body.classList.add("dark");
+ const c=$("grid"),x=c.getContext("2d"),S=20;let sq=[];
+ const fit=()=>{c.width=innerWidth;c.height=innerHeight;sq=[];for(let j=0;j<c.height;j+=S)for(let i=0;i<c.width;i+=S)sq.push([i,j,Math.random()*6.3,1+Math.random()*2])};
+ const paint=t=>{x.globalAlpha=1;x.fillStyle="#eef2f7";x.fillRect(0,0,c.width,c.height);x.strokeStyle="#c9d3e3";x.fillStyle="#6c8fd6";
+  for(const[i,j,p,v]of sq){x.globalAlpha=.6*Math.max(0,Math.sin(t/1000*v+p))**6;x.fillRect(i+1,j+1,S-2,S-2);x.globalAlpha=1;x.strokeRect(i+.5,j+.5,S,S)}};
+ addEventListener("resize",()=>{fit();paint(0)});fit();paint(0);
+ if(!still)(function loop(t){paint(t);requestAnimationFrame(loop)})(0);
+ // 5 x 7 letter shapes: each number is one row of boxes
+ const P={F:"31,16,16,30,16,16,16",R:"30,17,17,30,20,18,17",O:"14,17,17,17,17,17,14",M:"17,27,21,21,17,17,17",C:"14,17,16,16,16,17,14",L:"16,16,16,16,16,16,31",I:"31,4,4,4,4,4,31",E:"31,16,16,30,16,16,31",N:"17,25,21,19,17,17,17",T:"31,4,4,4,4,4,4",S:"15,16,16,14,1,1,30",A:"14,17,17,31,17,17,17",G:"14,17,16,23,17,17,15",P:"30,17,17,30,16,16,16",J:"7,2,2,2,2,18,12",D:"30,17,17,17,17,17,30",Y:"17,17,10,4,4,4,4",B:"30,17,17,30,17,17,30"};
+ const name=document.querySelector(".brand [data-text]");
+ if(!name.firstChild)for(const ch of name.dataset.text.toUpperCase()){const g=name.appendChild(document.createElement("span"));g.className="glyph";
+  P[ch].split(",").forEach((row,y)=>{for(let k=0;k<5;k++)if(row&16>>k)g.appendChild(document.createElement("i")).style.gridArea=`${y+1}/${k+1}`})}
+ const head=$("headline");if(head.firstChild)return;let n=0;
+ for(const w of head.dataset.text.toUpperCase().split(" ")){
+  const word=head.appendChild(document.createElement("span"));word.className="word";word.setAttribute("aria-hidden","true");
+  for(const ch of w){const g=word.appendChild(document.createElement("span"));g.className="glyph";const start=n++*70;
+   P[ch].split(",").forEach((row,y)=>{for(let k=0;k<5;k++){if(!(row&16>>k))continue;
+    const b=g.appendChild(document.createElement("i"));b.style.gridArea=`${y+1}/${k+1}`;
+    if(still)continue;const a=Math.random()*6.283,d=Math.max(innerWidth,innerHeight);
+    b.animate([{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px)`,opacity:0},{opacity:1,offset:.15},{transform:"none",opacity:1}],
+     {duration:450,delay:start+Math.random()*60,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"})}})}}}
+// Previous projects and account, kept in this browser only
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let past=read("br-projects",[]),user=read("br-name","");
+function save(){if(!text)return;past=[{name:$("pname").value.trim()||text.slice(0,40),pname:$("pname").value,text,brief:$("brief").value,qs:$("qs").value},...past.filter(p=>p.text!==text)].slice(0,20);write("br-projects",past)}
+for(const e of["input","change","click"])$("out").addEventListener(e,save);
+function list(){const h=$("history");h.textContent=past.length?"":"No projects yet. Analyse a request and it will appear here.";
+ for(const p of past){const b=h.appendChild(document.createElement("button"));b.type="button";b.textContent=p.name;
+  b.onclick=async()=>{$("drawer").close();$("pname").value=p.pname;$("req").value=p.text;await analyse();$("brief").value=p.brief;$("qs").value=p.qs;dirty={brief:true,qs:true};save();$("out").scrollIntoView()}}}
+$("menu").onclick=()=>{list();$("drawer").showModal()};
+const avatar=()=>document.querySelector("#acct summary").textContent=user?user[0].toUpperCase():"👤";avatar();
+$("settings").onclick=()=>{$("acct").open=false;$("uname").value=user;$("prefs").showModal()};
+$("saveName").onclick=()=>{user=$("uname").value.trim();write("br-name",user);avatar();$("prefs").close()};
+$("clear").onclick=()=>{past=[];write("br-projects",past);$("clear").textContent="Saved projects deleted"};
+// Loading animation: scattered "confusion" dots swirl and settle into a clear tick
+function magic(){const c=$("magic").getContext("2d"),col=["#3d5a99","#d6457a","#c77700","#3a9d55"],pts=[];
+ const path=[[80,155],[130,205],[225,100]];
+ for(let i=0;i<420;i++){const u=i/420,[a,b]=u<.36?[path[0],path[1]]:[path[1],path[2]],k=u<.36?u/.36:(u-.36)/.64,ring=i%3===0,t=i/420*6.283*3;
+  pts.push({tx:ring?150+125*Math.cos(t):a[0]+(b[0]-a[0])*k+Math.random()*16-8,ty:ring?150+125*Math.sin(t):a[1]+(b[1]-a[1])*k+Math.random()*16-8,
+   r:40+Math.random()*110,q:Math.random()*6.283,col:col[i%4],final:ring?col[i%4]:"#3a9d55"})}
+ const start=performance.now();
+ (function frame(now){const s=still?3:(now-start)/1000,m=Math.min(1,Math.max(0,(s-.7)/1.3)),e=m*m*(3-2*m);c.clearRect(0,0,300,300);
+  for(const p of pts){const q=p.q+s*3,x=150+p.r*Math.cos(q),y=150+p.r*Math.sin(q);c.fillStyle=e>.8?p.final:p.col;c.beginPath();c.arc(x+(p.tx-x)*e,y+(p.ty-y)*e,3,0,6.283);c.fill()}
+  if(!still&&!$("loading").hidden)requestAnimationFrame(frame)})(start)}
+// Start button opens the app
+function enter(then){$("welcome").hidden=true;$("loading").hidden=false;scrollTo(0,0);magic();
+ const msg="Inovix welcomes you";let k=still?msg.length:0;
+ (function type(){$("greet").textContent=msg.slice(0,k);if(k++<msg.length)setTimeout(type,90)})();
+ setTimeout(()=>{$("loading").hidden=true;$("app").hidden=false;reveal();then()},3200)}
+$("start").onclick=()=>enter(()=>{});
+// name, detail pattern, vague pattern, question, example answers
+const F=[
+["Deliverable",/\b(web ?site|web ?app|mobile app|\bapp\b|landing page|portfolio|online store|e-?commerce|dashboard|blog|logo)\b/i,/\b(something|project|system|platform)\b/i,"What exactly should we deliver?",["Business website","Online store","Web app"]],
+["Number of pages",/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|single)[ -]?(web ?)?pages?\b/i,/\b(few|some|several|multiple) pages\b/i,"How many pages do you need, and which ones?",["1 page","3–5 pages","6–10 pages"]],
+["Features",/\b(log ?in|sign ?up|payments?|cart|checkout|booking|contact form|search|filter|gallery|admin|chat|whatsapp|subscri\w+|download\w*)\b/i,/\b(features?|functionality|usual stuff|etc)\b/i,"Which features are must-haves?",["Contact form","Online payments","User login"]],
+["Design style",/\b(dark theme|light theme|brand colou?rs?|figma|reference (site|design))\b/i,/\b(modern|simple(-a)?|clean|nice|attractive|professional|cool|premium|konjam modern(-a)?)\b/i,"What should it look like? Can you share an example site?",["Minimal with white space","Bold and colourful","Formal corporate"]],
+["Deadline",/\b(\d{1,2}(st|nd|rd|th)? (jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t|tember)?|oct(ober)?|nov(ember)?|dec(ember)?)\b|(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t|tember)?|oct(ober)?|nov(ember)?|dec(ember)?)\b \d{1,2}|(in|within) \d+ (days?|weeks?|months?)|by (monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow))\b/i,/\b(asap|soon|quick(ly)?|urgent(ly)?|seekiram|next week|appuram)\b/i,"By what exact date do you need it?",["Within 1 week","Within 2 weeks","Within 1 month"]],
+["Content provider",/\b((i|we)(’|'| wi)ll (provide|send|share|give)[^.,\n]*(content|text|images?|photos?)|you (write|create|provide)[^.,\n]*(content|text|images?))/i,/\b(content|photos?|images?|pdf files?)\b/i,"Who will provide the text and images?",["Client provides all","Developer creates all","Shared"]],
+["Budget",/(₹|\$|£|\brs\.? ?|\binr ?)\s?\d[\d,.]*k?(\s?-\s?(₹|\$|£)?\d[\d,.]*k?)?/i,/\b(budget|negotiable|cheap|affordable|\d+(-\d+)?k)\b/i,"What is the budget range?",["Fixed price","Price range","Please quote"]],
+["Definition of done",/\b((done|complete[d]?|finished) (when|once)[^.\n]*)/i,/\b(fully working|working properly|finalise|appuram solren)\b/i,"How will we both agree the work is finished?",["Client sign-off","All listed features tested","Site is live"]]];
+let items=[],text="",dirty={};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const clause=(s,m)=>(s.split(/(?<=[.!?])\s+|\n+/).find(x=>x.includes(m))||m).trim();
+function rules(t){return F.map(([name,ok,vague])=>{let m=t.match(ok),label="Confirmed";if(!m){m=t.match(vague);label=m?"Unclear":"Missing"}
+ return{name,label,quote:m?m[0]:"",value:m?(label==="Confirmed"?clause(t,m[0]):m[0]):""}})}
+async function analyse(){text=$("req").value.trim();if(!text){$("status").textContent="Paste a client message first.";return}
+ $("go").disabled=true;$("status").textContent="Analysing…";let note="Checked with built-in rules. Please review every label.";
+ items=rules(text);
+ try{const r=await fetch("api/analyse",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,fields:F.map(f=>f[0])}),signal:AbortSignal.timeout(20000)});
+  if(!r.ok)throw 0;const ai=(await r.json()).items;
+  items=items.map(i=>{const a=ai.find(x=>x.name===i.name);if(!a||!["Confirmed","Unclear","Missing"].includes(a.label))return i;
+   const q=a.label!=="Missing"&&a.quote&&text.includes(a.quote)?a.quote:"";
+   const label=a.label==="Confirmed"&&!q?"Unclear":a.label;
+   return{name:i.name,label,quote:q,value:q?(a.value||q):""}});
+  note="Analysed with AI. Quotes were checked against your text."}catch{}
+ for(const[n,c]of[[1,"page counts"],[4,"dates"]])if(conflicts(true).some(w=>w.includes(c)))items[n].label="Unclear";
+ $("go").disabled=false;$("status").textContent=note;dirty={};$("out").hidden=false;render();save()}
+function conflicts(raw){const w=[];for(const[n,re,k]of[["page counts",F[1][1],1],["dates",F[4][1],4]]){const it=items[k];if(!raw&&it&&it.label==="Confirmed")continue;if(it&&it.reply&&!(k===1&&/\d\s*(–|-|to|or)\s*\d/i.test(it.value)))continue;const v=[...new Set([...text.matchAll(new RegExp(re,"gi"))].map(m=>m[0].toLowerCase()))];if(v.length>1)w.push(`Conflicting ${n}: ${v.join(" and ")}. Which is correct?`)}return w}
+function mark(q,label){const i=q?text.indexOf(q):-1;$("source").innerHTML=i<0?esc(text):esc(text.slice(0,i))+`<mark class="${label}">${esc(q)}</mark>`+esc(text.slice(i+q.length))}
+function render(){mark();const w=conflicts();$("warn").hidden=!w.length;$("warn").textContent=w.join(" ");
+ $("items").innerHTML=items.map((it,n)=>`<div class="item ${it.label}" data-n="${n}"><div class="head"><b>${it.name}</b><select class="${it.label}" aria-label="Label for ${it.name}">${["Confirmed","Unclear","Missing"].map(l=>`<option ${l===it.label?"selected":""}>${l}</option>`).join("")}</select></div>
+ ${it.quote?`<small>Client wrote: <q>${esc(it.quote)}</q></small>`:`<small>${it.reply?"Confirmed from client reply":"No quote from the request"}</small>`}
+ <input value="${esc(it.value)}" placeholder="To be confirmed" aria-label="${it.name} detail">
+ ${it.label!=="Confirmed"?`<small>Add the client’s answer:</small>${F[n][4].map(c=>`<button data-c="${c}">${c}</button>`).join("")}<input class="other" placeholder="Other answer, then press Enter">`:""}</div>`).join("");update()}
+function update(){const c=items.map((i,n)=>[i,n]),done=c.filter(([i])=>i.label==="Confirmed"),open=c.filter(([i])=>i.label!=="Confirmed");
+ if(!dirty.brief)$("brief").value=`DRAFT PROJECT BRIEF\nProject: ${$("pname").value.trim()||"To be confirmed"}\n\nConfirmed requirements\n${done.map(([i])=>`- ${i.name}: ${i.value||"To be confirmed"}${i.reply?" (from client reply)":""}`).join("\n")||"- None yet"}\n\nUnclear wording\n${open.filter(([i])=>i.label==="Unclear").map(([i])=>`- ${i.name}: “${i.quote||i.value||"To be confirmed"}”`).join("\n")||"- None"}\n\nDecisions still missing\n${open.filter(([i])=>i.label==="Missing").map(([i])=>"- "+i.name).join("\n")||"- None"}\n\nDeliverables checklist\n${done.filter(([,n])=>n<4||n===5).map(([i])=>`[ ] ${i.name}: ${i.value||"To be confirmed"}`).join("\n")||"[ ] To be confirmed"}\n${open.map(([i])=>"[ ] Confirm "+i.name.toLowerCase()).join("\n")}\n\nOriginal request\n“${text}”`;
+ const order=[0,2,1,4,5,7,3,6],q=[...conflicts(),...order.filter(n=>items[n].label!=="Confirmed").map(n=>(items[n].quote?`You mentioned “${items[n].quote}”. `:"")+F[n][3])];
+ if(!dirty.qs||!q.length)$("qs").value=q.map((x,i)=>`${i+1}. ${x}`).join("\n")||"None"}
+function answer(n,v){if(!v.trim())return;Object.assign(items[n],{label:"Confirmed",value:v.trim(),quote:"",reply:true});render()}
+$("items").onclick=e=>{const d=e.target.closest("[data-n]");if(!d)return;const n=d.dataset.n;if(e.target.dataset.c)answer(n,e.target.dataset.c);else if(e.target.tagName==="Q"){mark(items[n].quote,items[n].label);$("source").scrollIntoView({block:"nearest"})}};
+$("items").onchange=e=>{const n=e.target.closest("[data-n]").dataset.n;if(e.target.classList.contains("other"))return answer(n,e.target.value);
+ items[n].edited=true;
+ if(e.target.tagName==="SELECT"){items[n].label=e.target.value;render()}else{items[n].value=e.target.value;update()}};
+for(const id of["brief","qs"])$(id).oninput=()=>dirty[id]=true;
+let built="";
+const SAID={"Client provides all":"We will provide all the text and images.","Developer creates all":"Please create all the text and images for us.","Shared":"We will share the work of providing the text and images.",
+ "Please quote":"Please send us a price quote.","Fixed price":"We would like a fixed price.","Price range":"We would like a price range.",
+ "Client sign-off":"The work is finished once we sign off.","All listed features tested":"The work is finished once all listed features are tested.","Site is live":"The work is finished once the site is live."};
+function sentence(n,v){if(SAID[v])return SAID[v];
+ return[`We need the following delivered: ${v}.`,/page/i.test(v)?`We need ${v}.`:`We need ${v} pages.`,`It must include this feature: ${v}.`,`The design should be ${v[0].toLowerCase()+v.slice(1)}.`,
+  /^(within|by|in|before|on) /i.test(v)?`We need it ${v[0].toLowerCase()+v.slice(1)}.`:`Our deadline is ${v}.`,`About the text and images: ${v}.`,`Our budget is ${v}.`,`We will treat the work as finished when this is met: ${v}.`][n]}
+$("rebuild").onclick=()=>{dirty={};render();
+ const add=items.map((i,n)=>(i.reply||i.edited)&&i.label==="Confirmed"&&i.value&&!text.includes(i.value)?sentence(n,i.value.replace(/[.\s]+$/,"")):"").filter(Boolean);
+ built=add.length?`${text}${/[.!?]$/.test(text)?"":"."} To confirm, these details replace anything unclear above. ${add.join(" ")}`:text;
+ $("req").value=built;$("status").textContent=add.length?"Your changes were added to the client request.":"No changes to add yet.";$("req").scrollIntoView({block:"center"})};
+document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=async()=>{const t=$(b.dataset.copy),old=b.textContent;try{await navigator.clipboard.writeText(t.value);b.textContent="Copied"}catch{t.select();b.textContent="Selected: copy manually"}setTimeout(()=>b.textContent=old,1500)});
+$("go").onclick=()=>{rec&&rec.stop();
+ if(built&&$("req").value.trim()===built){$("out").scrollIntoView();return}analyse()};
+// Tanglish: Tamil speech-to-text rewritten in English letters (approximate spelling)
+const EN={"வெப்சைட்":"website","வெப்":"web","ஆப்":"app","பேஜஸ்":"pages","பேஜ்":"page","பட்ஜெட்":"budget","டிசைன்":"design","மாடர்ன்":"modern","சிம்பிள்":"simple","லாகின்":"login","பேமெண்ட்":"payment","பார்ம்":"form","ஃபார்ம்":"form","காண்டாக்ட்":"contact","ஆன்லைன்":"online","ஸ்டோர்":"store","போட்டோ":"photo","கேலரி":"gallery","டேஸ்":"days","வீக்ஸ்":"weeks","மந்த்":"month"};
+const V={"அ":"a","ஆ":"aa","இ":"i","ஈ":"ee","உ":"u","ஊ":"oo","எ":"e","ஏ":"e","ஐ":"ai","ஒ":"o","ஓ":"o","ஔ":"au"};
+const M={"ா":"a","ி":"i","ீ":"ee","ு":"u","ூ":"oo","ெ":"e","ே":"e","ை":"ai","ொ":"o","ோ":"o","ௌ":"au","்":""};
+const C={"க":"k","ங":"ng","ச":"s","ஞ":"nj","ட":"t","ண":"n","த":"th","ந":"n","ப":"p","ம":"m","ய":"y","ர":"r","ல":"l","வ":"v","ழ":"zh","ள":"l","ற":"r","ன":"n","ஜ":"j","ஷ":"sh","ஸ":"s","ஹ":"h"};
+function roman(t){for(const[a,b]of Object.entries(EN))t=t.replaceAll(a,b);
+ return t.replace(/([க-ஹ])([ா-்]?)|[அ-ஔ]|ஃ/g,(x,c,m)=>c?(C[c]||c)+(m?M[m]??"":"a"):V[x]||"")}
+// Voice typing with the browser's speech recognition (English, India)
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+function micState(on){$("mic").textContent=on?"⏹ Stop listening":"🎤 Voice";$("mic").setAttribute("aria-pressed",on)}
+$("mic").onclick=async()=>{
+ if(rec){rec.stop();return}
+ if(!SR){$("status").textContent="Voice typing is not supported in this browser. Try Chrome, or type your request.";return}
+ // Ask for the microphone first, so the browser shows its permission prompt
+ $("mic").disabled=true;$("status").textContent="Please allow microphone access…";
+ try{(await navigator.mediaDevices.getUserMedia({audio:true})).getTracks().forEach(t=>t.stop())}
+ catch{$("status").textContent="Microphone access is not available. Allow it in your browser’s site settings, and open this page in Chrome over https or localhost.";return}
+ finally{$("mic").disabled=false}
+ rec=new SR();const lang=$("lang").value;rec.lang=lang;rec.continuous=true;rec.interimResults=true;let failed=false;
+ const before=$("req").value.trim();
+ rec.onresult=e=>{const said=[...e.results].map(r=>lang==="ta-IN"?roman(r[0].transcript.trim()):r[0].transcript.trim()).join(" "),box=$("req");
+  box.value=(before?before+" ":"")+said;box.value=box.value.slice(0,box.maxLength);box.scrollTop=box.scrollHeight};
+ rec.onerror=e=>{failed=true;$("status").textContent=e.error==="not-allowed"?"Microphone is blocked. Allow it in your browser settings.":"Voice typing stopped ("+e.error+"). Try again or type your request."};
+ rec.onend=()=>{rec=null;micState(false);if(!failed)$("status").textContent="Check the text, then press Analyse request."};
+ try{rec.start();micState(true);$("status").textContent="Listening… speak your request."}catch{rec=null;$("status").textContent="Could not start the microphone."}};
+$("showex").onclick=()=>{const open=$("examples").hidden;$("examples").hidden=!open;$("showex").setAttribute("aria-expanded",open)};
+document.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>{$("req").value=b.dataset.ex;analyse()});
+
+const loadLib=src=>new Promise((ok,no)=>{const e=document.createElement("script");e.src=src;e.onload=ok;e.onerror=()=>{e.remove();no(new Error("Reader could not load. Check your internet connection."))};document.head.append(e)});
+const CDN="https://cdnjs.cloudflare.com/ajax/libs/";
+async function readDoc(f){
+ const ext=f.name.split(".").pop().toLowerCase();
+ if(f.size>10*1024*1024)throw new Error("File is over 10 MB.");
+ if(ext==="txt"||ext==="md")return f.text();
+ if(ext==="docx"){if(!window.mammoth)await loadLib(CDN+"mammoth/1.8.0/mammoth.browser.min.js");
+  return(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value}
+ if(ext==="pdf"){if(!window.pdfjsLib){await loadLib(CDN+"pdf.js/3.11.174/pdf.min.js");pdfjsLib.GlobalWorkerOptions.workerSrc=CDN+"pdf.js/3.11.174/pdf.worker.min.js"}
+  const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;let out="";
+  for(let p=1;p<=pdf.numPages;p++){const c=await(await pdf.getPage(p)).getTextContent();out+=c.items.map(i=>i.str+(i.hasEOL?"\n":"")).join("")+"\n"}
+  return out}
+ throw new Error("This file type is not supported.");
+}
+$("files").onchange=async e=>{const list=[...e.target.files],notes=[];if(!list.length)return;
+ e.target.disabled=$("go").disabled=true;$("status").textContent="Reading files…";
+ for(const f of list){try{const t=(await readDoc(f)).trim();
+   if(!t){notes.push(f.name+": no text found (a scanned image?).");continue}
+   const box=$("req"),all=(box.value.trim()?box.value.trim()+"\n\n":"")+t;
+   box.value=all.slice(0,box.maxLength);
+   notes.push(all.length>box.maxLength?f.name+": added, but text past "+box.maxLength+" characters was cut.":f.name+": added.")
+  }catch(err){notes.push(f.name+": could not be read. "+err.message)}}
+ e.target.value="";e.target.disabled=$("go").disabled=false;
+ $("status").textContent=notes.join(" ")+" Check the text, then press Analyse request."};
+</script></body></html>
